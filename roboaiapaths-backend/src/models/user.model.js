@@ -21,6 +21,19 @@ const userSchema = new mongoose.Schema(
             required: [true, 'Please provide your phone number'],
             unique: true
         },
+        user_type: {
+            type: String,
+            enum: ['school', 'individual', 'admin'],
+            default: 'individual'
+        },
+        school_name: {
+            type: String,
+            trim: true
+        },
+        contact_person: {
+            type: String,
+            trim: true
+        },
         role: {
             type: String,
             enum: ['student', 'admin'],
@@ -47,7 +60,17 @@ const userSchema = new mongoose.Schema(
         phone_verified: {
             type: Boolean,
             default: false
-        }
+        },
+        active_sessions: [
+            {
+                token: String,
+                device_info: String,
+                created_at: {
+                    type: Date,
+                    default: Date.now
+                }
+            }
+        ]
     },
     {
         timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' }

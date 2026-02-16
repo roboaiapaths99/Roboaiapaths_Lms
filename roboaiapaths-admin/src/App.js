@@ -14,6 +14,7 @@ import CourseEditor from './pages/CourseEditor';
 import Users from './pages/Users';
 import Enrollments from './pages/Enrollments';
 import Analytics from './pages/Analytics';
+import ActivationCodes from './pages/ActivationCodes';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -58,6 +59,7 @@ function AppRoutes() {
         <Route path="users" element={<Users />} />
         <Route path="enrollments" element={<Enrollments />} />
         <Route path="analytics" element={<Analytics />} />
+        <Route path="codes" element={<ActivationCodes />} />
       </Route>
 
       {/* Catch all */}

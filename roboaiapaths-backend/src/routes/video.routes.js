@@ -14,4 +14,6 @@ router.post(
     videoController.uploadVideo
 );
 
+router.get('/stream/:lessonId', authMiddleware.checkEnrollment, videoController.getWatermarkedStream);
+
 module.exports = router;

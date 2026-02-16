@@ -9,7 +9,8 @@ import {
     FaCog,
     FaSignOutAlt,
     FaBars,
-    FaTimes
+    FaTimes,
+    FaTicketAlt
 } from 'react-icons/fa';
 import { useAuth } from '../../context/AuthContext';
 
@@ -27,8 +28,8 @@ const Sidebar = ({ isOpen, setIsOpen }) => {
         { path: '/courses', icon: FaBook, label: 'Courses' },
         { path: '/users', icon: FaUsers, label: 'Users' },
         { path: '/enrollments', icon: FaShoppingCart, label: 'Enrollments' },
+        { path: '/codes', icon: FaTicketAlt, label: 'Activation Codes' },
         { path: '/analytics', icon: FaChartLine, label: 'Analytics' },
-        // { path: '/settings', icon: FaCog, label: 'Settings' },
     ];
 
     return (

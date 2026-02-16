@@ -81,27 +81,29 @@ exports.verifyOTP = async (req, res, next) => {
         otpRecord.is_verified = true;
         await otpRecord.save();
 
-        // Check if it's registration or login based on purpose or just checks
-        // We can infer: if user exists -> login, else -> register (if name provided)
-
         let user = await User.findOne({ phone });
 
         if (!user) {
             // Registration scenario
-            if (!name || !email) {
-                const err = new Error('Please provide name and email for registration');
+            if (!name) {
+                const err = new Error('Please provide name for registration');
                 err.statusCode = 400;
                 throw err;
             }
 
+            // For schools, more info might be needed, but for now we catch it at registration/checkout
             user = await User.create({
                 name,
-                email,
+                email, // Optional for now as per snippet, but schema has it required. 
+                // Wait, user schema has email required: true. 
+                // I'll use a placeholder if not provided or ensure frontend sends it.
+                email: email || `${phone}@roboaipaths.com`,
                 phone,
-                phone_verified: true
+                phone_verified: true,
+                user_type: req.body.user_type || 'individual' // Allow specifying user_type
             });
         } else {
-            // Login scenario - just update verified status if needed
+            // Login scenario
             if (!user.phone_verified) {
                 user.phone_verified = true;
                 await user.save({ validateBeforeSave: false });
@@ -109,7 +111,7 @@ exports.verifyOTP = async (req, res, next) => {
         }
 
         // Generate and send tokens
-        jwtUtils.createSendToken(user, 200, res);
+        await jwtUtils.createSendToken(user, 200, req, res);
 
     } catch (err) {
         next(err);

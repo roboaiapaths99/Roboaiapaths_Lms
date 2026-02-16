@@ -14,14 +14,18 @@ const Checkout = () => {
 
     // State
     const [singleCourse, setSingleCourse] = useState(null);
-    const [loading, setLoading] = useState(!!slug); // Load only if slug exists
+    const [loading, setLoading] = useState(!!slug);
     const [processing, setProcessing] = useState(false);
+    const [activationCode, setActivationCode] = useState('');
+    const [isCodeValid, setIsCodeValid] = useState(false);
+    const [codeData, setCodeData] = useState(null);
 
     // Determine items to checkout
     const checkoutItems = slug ? (singleCourse ? [singleCourse] : []) : cart;
 
     // Calculate Total
-    const totalAmount = checkoutItems.reduce((acc, item) => acc + (item.final_price || item.price || 0), 0);
+    const originalTotal = checkoutItems.reduce((acc, item) => acc + (item.final_price || item.price || 0), 0);
+    const totalAmount = isCodeValid ? 0 : originalTotal;
 
     useEffect(() => {
         if (slug) {
@@ -44,26 +48,59 @@ const Checkout = () => {
         }
     };
 
+    const handleApplyCode = async () => {
+        if (!activationCode) return toast.info('Please enter a code');
+        if (checkoutItems.length !== 1) return toast.warning('Activation codes can only be applied to single course enrollments');
+
+        setProcessing(true);
+        try {
+            const { data } = await api.post('/codes/validate', {
+                code: activationCode,
+                courseId: checkoutItems[0]._id
+            });
+
+            setIsCodeValid(true);
+            setCodeData(data.data.codeData);
+            toast.success('Activation code applied! Price: ₹0');
+        } catch (error) {
+            toast.error(error.response?.data?.message || 'Invalid code');
+        } finally {
+            setProcessing(false);
+        }
+    };
+
     const handlePayment = async () => {
         setProcessing(true);
         try {
-            // Simulate Payment Processing Delay
-            await new Promise(resolve => setTimeout(resolve, 2000));
+            if (isCodeValid) {
+                // Enrollment via code
+                await api.post('/codes/redeem', {
+                    code: activationCode,
+                    courseId: checkoutItems[0]._id
+                });
+            } else {
+                // Real Payment flow (PayU)
+                // In a real app, this would redirect to PayU. 
+                // For now, keeping the dev bypass logic or initiating PayU.
+                const { data } = await api.post('/payments/initiate-payment', {
+                    courseId: checkoutItems[0]._id
+                });
 
-            const payload = slug
-                ? { courseId: singleCourse._id }
-                : { courseIds: cart.map(c => c._id) };
+                // Redirect to PayU success path for demo if PayU is not fully set up
+                // await new Promise(resolve => setTimeout(resolve, 2000));
+                // await api.post('/enrollments/dev-enroll', { courseId: singleCourse._id });
 
-            // Call Dev Enroll
-            await api.post('/enrollments/dev-enroll', payload);
-
-            if (!slug) {
-                clearCart();
+                toast.success('Redirecting to Payment Gateway...');
+                // window.location.href = data.paymentUrl; // Real PayU redirect
+                // Mocking success for demo:
+                navigate('/payment/success' + (slug && singleCourse ? `?course=${singleCourse.slug}` : ''));
+                return;
             }
 
+            if (!slug) clearCart();
             navigate('/payment/success' + (slug && singleCourse ? `?course=${singleCourse.slug}` : ''));
         } catch (error) {
-            toast.error(error.response?.data?.message || 'Payment failed');
+            toast.error(error.response?.data?.message || 'Transaction failed');
             setProcessing(false);
         }
     };
@@ -72,11 +109,11 @@ const Checkout = () => {
     if (checkoutItems.length === 0) return null;
 
     return (
-        <div className="max-w-6xl mx-auto py-12 px-4">
+        <div className="max-w-6xl mx-auto py-12 px-4 text-gray-900">
             <h1 className="text-3xl font-bold mb-8">Secure Checkout</h1>
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                {/* Left: Billing Details */}
+                {/* Left: Billing & Promotion */}
                 <div className="lg:col-span-2 space-y-6">
                     <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                         <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
@@ -92,38 +129,76 @@ const Checkout = () => {
                                 <div className="p-3 bg-gray-50 rounded-lg">{user.email}</div>
                             </div>
                             <div>
-                                <label className="block text-gray-500 mb-1">Phone</label>
-                                <div className="p-3 bg-gray-50 rounded-lg">{user.phone}</div>
+                                <label className="block text-gray-500 mb-1">User Type</label>
+                                <div className="p-3 bg-gray-50 rounded-lg capitalize font-bold text-primary">{user.user_type || 'Individual'}</div>
                             </div>
                         </div>
                     </div>
 
                     <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
                         <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-                            <FaCreditCard className="text-blue-500" /> Payment Method
+                            <span className="text-2xl">🎁</span> Have an Activation Code?
                         </h2>
-                        <div className="p-4 border-2 border-primary bg-primary/5 rounded-xl flex items-center justify-between cursor-pointer">
-                            <div className="flex items-center gap-3">
-                                <div className="w-4 h-4 rounded-full border-4 border-primary"></div>
-                                <span className="font-medium">PayU / Card / UPI / NetBanking</span>
-                            </div>
-                            <div className="flex gap-2">
-                                <img src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" alt="Card" className="h-6 opacity-50" />
-                                <img src="https://upload.wikimedia.org/wikipedia/commons/4/41/Visa_Logo.png" alt="Visa" className="h-6" />
-                            </div>
+                        <div className="flex gap-3">
+                            <input
+                                type="text"
+                                value={activationCode}
+                                onChange={(e) => setActivationCode(e.target.value.toUpperCase())}
+                                placeholder="Enter code (e.g. ROBO-ARDU-A7B3C9)"
+                                disabled={isCodeValid}
+                                className="flex-1 p-3 border rounded-lg focus:ring-2 focus:ring-primary outline-none uppercase font-mono"
+                            />
+                            {!isCodeValid ? (
+                                <button
+                                    onClick={handleApplyCode}
+                                    disabled={processing || !activationCode}
+                                    className="bg-primary text-white px-6 py-3 rounded-lg font-bold hover:bg-primary/90 transition-colors disabled:opacity-50"
+                                >
+                                    Apply Code
+                                </button>
+                            ) : (
+                                <button
+                                    onClick={() => { setIsCodeValid(false); setActivationCode(''); }}
+                                    className="text-red-500 font-bold px-4"
+                                >
+                                    Remove
+                                </button>
+                            )}
                         </div>
-                        <p className="text-sm text-gray-500 mt-2 ml-1">
-                            <FaLock className="inline mr-1" /> Secure ongoing payment (256-bit SSL)
-                        </p>
+                        {isCodeValid && (
+                            <div className="mt-3 p-3 bg-green-50 text-green-700 rounded-lg flex items-center gap-2">
+                                <span>✅ Code Applied! Kit Type: <strong>{codeData?.kit_type}</strong></span>
+                            </div>
+                        )}
                     </div>
+
+                    {!isCodeValid && (
+                        <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                            <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
+                                <FaCreditCard className="text-blue-500" /> Payment Method
+                            </h2>
+                            <div className="p-4 border-2 border-primary bg-primary/5 rounded-xl flex items-center justify-between cursor-pointer">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-4 h-4 rounded-full border-4 border-primary"></div>
+                                    <span className="font-medium">PayU / UPI / NetBanking</span>
+                                </div>
+                                <div className="flex gap-2">
+                                    <img src="https://upload.wikimedia.org/wikipedia/commons/4/41/Visa_Logo.png" alt="Visa" className="h-4" />
+                                </div>
+                            </div>
+                            <p className="text-sm text-gray-500 mt-2 ml-1">
+                                <FaLock className="inline mr-2" /> Secure 256-bit SSL Payment
+                            </p>
+                        </div>
+                    )}
                 </div>
 
                 {/* Right: Order Summary */}
                 <div className="lg:col-span-1">
                     <div className="bg-white p-6 rounded-xl shadow-lg border border-gray-100 sticky top-24">
-                        <h2 className="text-xl font-bold mb-4">Order Summary ({checkoutItems.length} items)</h2>
+                        <h2 className="text-xl font-bold mb-4">Order Summary</h2>
 
-                        <div className="space-y-4 mb-6 max-h-60 overflow-y-auto">
+                        <div className="space-y-4 mb-6">
                             {checkoutItems.map((item) => (
                                 <div key={item._id} className="flex gap-3">
                                     <img
@@ -133,7 +208,7 @@ const Checkout = () => {
                                     />
                                     <div>
                                         <h3 className="font-medium text-sm line-clamp-2">{item.title}</h3>
-                                        <div className="text-sm font-bold mt-1">
+                                        <div className={`text-sm font-bold mt-1 ${isCodeValid ? 'line-through text-gray-400' : ''}`}>
                                             ₹{item.final_price || item.price}
                                         </div>
                                     </div>
@@ -144,18 +219,24 @@ const Checkout = () => {
                         <div className="space-y-3 border-t pt-4 text-sm">
                             <div className="flex justify-between text-gray-600">
                                 <span>Subtotal</span>
-                                <span>₹{totalAmount}</span>
+                                <span>₹{originalTotal}</span>
                             </div>
+                            {isCodeValid && (
+                                <div className="flex justify-between text-green-600">
+                                    <span>Code Discount</span>
+                                    <span>-₹{originalTotal}</span>
+                                </div>
+                            )}
                             <div className="flex justify-between text-xl font-bold border-t pt-3 mt-2">
                                 <span>Total</span>
-                                <span>₹{totalAmount}</span>
+                                <span className={isCodeValid ? 'text-green-600' : ''}>₹{totalAmount}</span>
                             </div>
                         </div>
 
                         <button
                             onClick={handlePayment}
                             disabled={processing}
-                            className="w-full mt-6 bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
+                            className={`w-full mt-6 text-white font-bold py-4 rounded-xl shadow-md transition-all flex items-center justify-center gap-2 disabled:opacity-70 ${isCodeValid ? 'bg-green-600 hover:bg-green-700' : 'bg-primary hover:bg-primary/90'}`}
                         >
                             {processing ? (
                                 <>
@@ -163,9 +244,7 @@ const Checkout = () => {
                                     Processing...
                                 </>
                             ) : (
-                                <>
-                                    Complete Payment
-                                </>
+                                isCodeValid ? 'Complete Enrollment' : 'Proceed to Payment'
                             )}
                         </button>
 

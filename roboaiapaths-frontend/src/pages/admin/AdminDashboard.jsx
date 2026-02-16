@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { FaBook, FaUsers, FaEdit, FaPlus } from 'react-icons/fa';
+import { FaBook, FaPlus } from 'react-icons/fa';
+import { toast } from 'react-toastify';
 import api from '../../utils/api';
 import Loader from '../../components/common/Loader';
 import Button from '../../components/common/Button';
@@ -26,19 +27,14 @@ const AdminDashboard = () => {
                 setStats({
                     courses: statsRes.data.data.stats.courses,
                     users: statsRes.data.data.stats.users,
-                    enrollments: statsRes.data.data.stats.enrollments
+                    enrollments: statsRes.data.data.stats.enrollments,
+                    revenue: statsRes.data.data.stats.revenue,
+                    codes: statsRes.data.data.stats.codes
                 });
                 setCourses(coursesRes.data.data.courses);
             } catch (error) {
                 console.error("Failed to fetch admin data", error);
-                // Fallback to just courses if stats endpoint fails
-                try {
-                    const { data } = await api.get('/courses?limit=100');
-                    setCourses(data.data.courses);
-                    setStats(prev => ({ ...prev, courses: data.data.courses.length }));
-                } catch (e) {
-                    console.error("Failed to fetch courses", e);
-                }
+                toast.error("Failed to fetch dashboard statistics");
             } finally {
                 setLoading(false);
             }
@@ -52,42 +48,38 @@ const AdminDashboard = () => {
         <div className="container mx-auto px-4 py-8">
             <div className="flex justify-between items-center mb-8">
                 <h1 className="text-3xl font-bold">Admin Dashboard</h1>
-                <Link to="/admin/courses/new">
-                    <Button><FaPlus className="mr-2" /> Create Course</Button>
-                </Link>
+                <div className="flex gap-4">
+                    <Link to="/admin/codes">
+                        <Button variant="outline"><FaBook className="mr-2" /> Manage Codes</Button>
+                    </Link>
+                    <Link to="/admin/courses/new">
+                        <Button><FaPlus className="mr-2" /> Create Course</Button>
+                    </Link>
+                </div>
             </div>
 
             {/* Stats Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                <div className="bg-white p-6 rounded-xl shadow-md flex items-center">
-                    <div className="p-4 bg-blue-100 text-blue-600 rounded-full mr-4">
-                        <FaBook size={24} />
-                    </div>
-                    <div>
-                        <p className="text-gray-500 text-sm">Total Courses</p>
-                        <h3 className="text-2xl font-bold">{stats.courses}</h3>
-                    </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                <div className="bg-white p-6 rounded-xl shadow-md border-b-4 border-blue-500">
+                    <p className="text-gray-500 text-sm font-bold uppercase tracking-wider">Revenue</p>
+                    <h3 className="text-3xl font-bold text-gray-900">₹{stats.revenue?.toLocaleString() || 0}</h3>
+                    <p className="text-xs text-green-600 mt-1">Total Lifetime</p>
                 </div>
-                {/* Users stat - clickable */}
-                <Link to="/admin/users" className="bg-white p-6 rounded-xl shadow-md flex items-center hover:shadow-lg transition-shadow cursor-pointer">
-                    <div className="p-4 bg-green-100 text-green-600 rounded-full mr-4">
-                        <FaUsers size={24} />
-                    </div>
-                    <div>
-                        <p className="text-gray-500 text-sm">Total Users</p>
-                        <h3 className="text-2xl font-bold">{stats.users}</h3>
-                    </div>
+                <Link to="/admin/users" className="bg-white p-6 rounded-xl shadow-md border-b-4 border-green-500 hover:translate-y-[-2px] transition-all">
+                    <p className="text-gray-500 text-sm font-bold uppercase tracking-wider">Students</p>
+                    <h3 className="text-3xl font-bold text-gray-900">{stats.users}</h3>
+                    <p className="text-xs text-gray-400 mt-1">Active Accounts</p>
                 </Link>
-                {/* Enrollments stat */}
-                <div className="bg-white p-6 rounded-xl shadow-md flex items-center">
-                    <div className="p-4 bg-purple-100 text-purple-600 rounded-full mr-4">
-                        <FaBook size={24} />
-                    </div>
-                    <div>
-                        <p className="text-gray-500 text-sm">Total Enrollments</p>
-                        <h3 className="text-2xl font-bold">{stats.enrollments}</h3>
-                    </div>
+                <div className="bg-white p-6 rounded-xl shadow-md border-b-4 border-purple-500">
+                    <p className="text-gray-500 text-sm font-bold uppercase tracking-wider">Enrollments</p>
+                    <h3 className="text-3xl font-bold text-gray-900">{stats.enrollments}</h3>
+                    <p className="text-xs text-gray-400 mt-1">Total Course Access</p>
                 </div>
+                <Link to="/admin/codes" className="bg-white p-6 rounded-xl shadow-md border-b-4 border-orange-500 hover:translate-y-[-2px] transition-all">
+                    <p className="text-gray-500 text-sm font-bold uppercase tracking-wider">Kit Codes</p>
+                    <h3 className="text-3xl font-bold text-gray-900">{stats.codes?.total || 0}</h3>
+                    <p className="text-xs text-orange-600 mt-1">{stats.codes?.redemptions || 0} Redeemed</p>
+                </Link>
             </div>
 
             {/* Course Management List */}

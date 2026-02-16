@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { FaSearch, FaUserShield, FaUserGraduate, FaTrash, FaEye } from 'react-icons/fa';
+import { FaSearch, FaUserShield, FaUserGraduate, FaTrash, FaEye, FaSchool, FaFilter } from 'react-icons/fa';
 import api from '../utils/api';
 import { toast } from 'react-toastify';
 
@@ -11,6 +11,7 @@ const Users = () => {
     const [totalPages, setTotalPages] = useState(1);
     const [selectedUser, setSelectedUser] = useState(null);
     const [showModal, setShowModal] = useState(false);
+    const [typeFilter, setTypeFilter] = useState('all'); // 'all', 'individual', 'school'
 
     useEffect(() => {
         fetchUsers();
@@ -61,31 +62,56 @@ const Users = () => {
         }
     };
 
-    const filteredUsers = users.filter(user =>
-        user.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        user.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        user.phone?.includes(searchQuery)
-    );
+    const filteredUsers = users.filter(user => {
+        const matchesSearch = user.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            user.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            user.phone?.includes(searchQuery);
+        const matchesType = typeFilter === 'all' ||
+            (typeFilter === 'school' && user.user_type === 'school') ||
+            (typeFilter === 'individual' && (user.user_type === 'individual' || !user.user_type));
+        return matchesSearch && matchesType;
+    });
+
+    const getUserTypeBadge = (user) => {
+        if (user.user_type === 'school') {
+            return <span className="px-2 py-1 rounded-full text-xs bg-purple-100 text-purple-800 flex items-center gap-1"><FaSchool size={10} /> School</span>;
+        }
+        return <span className="px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">Individual</span>;
+    };
 
     return (
         <div className="space-y-6">
             {/* Header */}
             <div className="flex justify-between items-center">
                 <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
-                <span className="text-gray-500">{users.length} users</span>
+                <span className="text-gray-500">{filteredUsers.length} users</span>
             </div>
 
-            {/* Search */}
+            {/* Search + Filter */}
             <div className="bg-white rounded-xl shadow-sm p-4">
-                <div className="relative">
-                    <FaSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                    <input
-                        type="text"
-                        placeholder="Search by name, email, or phone..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="input-field pl-12"
-                    />
+                <div className="flex flex-col sm:flex-row gap-4">
+                    <div className="relative flex-1">
+                        <FaSearch className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                        <input
+                            type="text"
+                            placeholder="Search by name, email, or phone..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="input-field pl-12"
+                        />
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <FaFilter className="text-gray-400" />
+                        <select
+                            value={typeFilter}
+                            onChange={(e) => setTypeFilter(e.target.value)}
+                            className="input-field"
+                        >
+                            <option value="all">All Types</option>
+                            <option value="individual">Individual</option>
+                            <option value="school">School / Institute</option>
+                        </select>
+                    </div>
                 </div>
             </div>
 
@@ -97,6 +123,7 @@ const Users = () => {
                             <tr>
                                 <th className="table-header">User</th>
                                 <th className="table-header">Phone</th>
+                                <th className="table-header">Type</th>
                                 <th className="table-header">Role</th>
                                 <th className="table-header">Verified</th>
                                 <th className="table-header">Joined</th>
@@ -106,26 +133,28 @@ const Users = () => {
                         <tbody className="divide-y divide-gray-200">
                             {loading ? (
                                 <tr>
-                                    <td colSpan="6" className="text-center py-8 text-gray-500">Loading...</td>
+                                    <td colSpan="7" className="text-center py-8 text-gray-500">Loading...</td>
                                 </tr>
                             ) : filteredUsers.length === 0 ? (
                                 <tr>
-                                    <td colSpan="6" className="text-center py-8 text-gray-500">No users found</td>
+                                    <td colSpan="7" className="text-center py-8 text-gray-500">No users found</td>
                                 </tr>
                             ) : filteredUsers.map(user => (
                                 <tr key={user._id} className="hover:bg-gray-50">
                                     <td className="table-cell">
                                         <div className="flex items-center gap-3">
-                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${user.role === 'admin' ? 'bg-purple-100 text-purple-600' : 'bg-blue-100 text-blue-600'}`}>
-                                                {user.role === 'admin' ? <FaUserShield /> : <FaUserGraduate />}
+                                            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${user.role === 'admin' ? 'bg-purple-100 text-purple-600' : user.user_type === 'school' ? 'bg-indigo-100 text-indigo-600' : 'bg-blue-100 text-blue-600'}`}>
+                                                {user.role === 'admin' ? <FaUserShield /> : user.user_type === 'school' ? <FaSchool /> : <FaUserGraduate />}
                                             </div>
                                             <div>
                                                 <p className="font-medium">{user.name}</p>
                                                 <p className="text-sm text-gray-500">{user.email}</p>
+                                                {user.school_name && <p className="text-xs text-indigo-500">{user.school_name}</p>}
                                             </div>
                                         </div>
                                     </td>
                                     <td className="table-cell">{user.phone}</td>
+                                    <td className="table-cell">{getUserTypeBadge(user)}</td>
                                     <td className="table-cell">
                                         <select
                                             value={user.role}
@@ -202,6 +231,14 @@ const Users = () => {
                                 <div><span className="text-gray-500 text-sm">Email</span><p className="font-medium">{selectedUser.user?.email}</p></div>
                                 <div><span className="text-gray-500 text-sm">Phone</span><p className="font-medium">{selectedUser.user?.phone}</p></div>
                                 <div><span className="text-gray-500 text-sm">Role</span><p className="font-medium capitalize">{selectedUser.user?.role}</p></div>
+                                <div><span className="text-gray-500 text-sm">User Type</span><p className="font-medium capitalize">{selectedUser.user?.user_type || 'Individual'}</p></div>
+                                {selectedUser.user?.school_name && (
+                                    <div><span className="text-gray-500 text-sm">School Name</span><p className="font-medium">{selectedUser.user?.school_name}</p></div>
+                                )}
+                                <div>
+                                    <span className="text-gray-500 text-sm">Active Sessions</span>
+                                    <p className="font-medium">{selectedUser.user?.active_sessions?.length || 0} / 2 devices</p>
+                                </div>
                             </div>
 
                             <div>
@@ -211,10 +248,13 @@ const Users = () => {
                                         {selectedUser.enrollments.map(e => (
                                             <div key={e._id} className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg">
                                                 <img src={e.course_id?.thumbnail_url || 'https://via.placeholder.com/60x40'} alt="" className="w-16 h-10 object-cover rounded" />
-                                                <div>
+                                                <div className="flex-1">
                                                     <p className="font-medium">{e.course_id?.title}</p>
                                                     <p className="text-sm text-gray-500">Enrolled: {new Date(e.enrolled_at).toLocaleDateString()}</p>
                                                 </div>
+                                                <span className={`px-2 py-1 rounded-full text-xs ${e.enrollment_type === 'code' ? 'bg-purple-100 text-purple-800' : 'bg-green-100 text-green-800'}`}>
+                                                    {e.enrollment_type === 'code' ? 'Kit Code' : 'Paid'}
+                                                </span>
                                             </div>
                                         ))}
                                     </div>

@@ -17,6 +17,8 @@ const paymentRoutes = require('./routes/payment.routes');
 const enrollmentRoutes = require('./routes/enrollment.routes');
 const progressRoutes = require('./routes/progress.routes');
 const adminRoutes = require('./routes/admin.routes');
+const codeRoutes = require('./routes/code.routes');
+const pdfRoutes = require('./routes/pdf.routes');
 
 const app = express();
 
@@ -66,6 +68,8 @@ app.use('/api/payments', paymentRoutes);
 app.use('/api/enrollments', enrollmentRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/codes', codeRoutes);
+app.use('/api/pdf', pdfRoutes);
 
 // 404 Handler
 app.all('*', (req, res, next) => {

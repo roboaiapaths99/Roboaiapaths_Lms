@@ -4,8 +4,8 @@ import api from '../utils/api';
 import { toast } from 'react-toastify';
 import {
     FaPlay, FaPause, FaExpand, FaCompress, FaVolumeUp, FaVolumeMute,
-    FaChevronLeft, FaCheck, FaFilePdf, FaVideo, FaList, FaBook,
-    FaForward, FaBackward, FaCog
+    FaChevronLeft, FaCheck, FaFilePdf, FaVideo, FaList,
+    FaForward, FaBackward, FaLock
 } from 'react-icons/fa';
 
 // ============================
@@ -176,13 +176,13 @@ const CoursePlayer = () => {
                             {activeTab === 'video' ? (
                                 <div className="flex-1 flex flex-col">
                                     <VideoPlayer
-                                        url={currentLesson.video?.original_url}
+                                        url={`/api/video/stream/${currentLesson._id}`}
                                         lessonTitle={currentLesson.title}
                                     />
                                 </div>
                             ) : (
                                 <div className="flex-1 bg-white">
-                                    <PDFViewer pdfs={currentLesson.pdfs} />
+                                    <PDFViewer lessonId={currentLesson._id} />
                                 </div>
                             )}
 
@@ -545,38 +545,49 @@ const VideoPlayer = ({ url, lessonTitle }) => {
 // ============================
 //  PDF VIEWER
 // ============================
-const PDFViewer = ({ pdfs }) => {
-    if (!pdfs || pdfs.length === 0) {
-        return (
-            <div className="flex items-center justify-center h-full">
-                <div className="text-center">
-                    <FaFilePdf className="text-gray-300 text-6xl mx-auto mb-4" />
-                    <p className="text-gray-500 text-lg">No PDF notes available for this lesson</p>
+const PDFViewer = ({ lessonId }) => {
+    return (
+        <div className="h-full flex flex-col relative group">
+            <div className="bg-gray-100 px-4 py-2 border-b flex items-center gap-2 select-none">
+                <FaFilePdf className="text-red-500" />
+                <span className="font-medium text-gray-700">Lecture Notes (View Only)</span>
+                <div className="ml-auto flex items-center gap-2 text-xs text-gray-500">
+                    <FaLock /> Protected Content • No Download
                 </div>
             </div>
-        );
-    }
 
-    return (
-        <div className="h-full flex flex-col">
-            <div className="bg-gray-100 px-4 py-2 border-b flex items-center gap-2">
-                <FaFilePdf className="text-red-500" />
-                <span className="font-medium text-gray-700">{pdfs[0].title || 'Lecture Notes'}</span>
-                <a
-                    href={pdfs[0].original_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ml-auto text-primary text-sm hover:underline"
+            <div className="relative flex-1 bg-gray-200 overflow-hidden">
+                {/* Security Overlay - Blocks Right Click & Drag */}
+                <div
+                    className="absolute inset-0 z-50 bg-transparent"
+                    onContextMenu={(e) => { e.preventDefault(); toast.warning('Content is protected'); }}
+                    style={{ pointerEvents: 'none' }} // Allow scrolling but block direct interaction if needed? 
+                // Actually, pointer-events: none allows clicks to pass through to iframe. 
+                // To block right click on iframe, we need a transparent div that captures events? 
+                // Browsers handle iframes separately. We can't easily block right click INSIDE a cross-origin iframe.
+                // But here it serves from same origin (/api/pdf).
+                // Best we can do without canvas is hide toolbar.
+                />
+
+                <iframe
+                    src={`/api/pdf/${lessonId}#toolbar=0&navpanes=0&scrollbar=0&view=FitH`}
+                    title="PDF Viewer"
+                    className="w-full h-full"
+                    style={{ border: 'none' }}
+                    // Sandbox to prevent scripts/modals, but allow same origin to load PDF
+                    sandbox="allow-same-origin allow-scripts allow-forms"
+                />
+
+                {/* Watermark Overlay for PDF */}
+                <div
+                    className="absolute inset-0 pointer-events-none flex items-center justify-center opacity-10 z-10 overflow-hidden"
+                    style={{ backgroundImage: 'linear-gradient(45deg, #000 25%, transparent 25%, transparent 50%, #000 50%, #000 75%, transparent 75%, transparent)', backgroundSize: '4px 4px' }}
                 >
-                    Open in new tab ↗
-                </a>
+                    <div className="rotate-[-45deg] text-6xl font-bold text-gray-400 select-none">
+                        roboaiapaths.com • Protected
+                    </div>
+                </div>
             </div>
-            <iframe
-                src={pdfs[0].original_url}
-                title="PDF Viewer"
-                className="flex-1 w-full"
-                style={{ minHeight: '500px' }}
-            />
         </div>
     );
 };

@@ -1,16 +1,13 @@
 const express = require('express');
 const paymentController = require('../controllers/paymentController');
-const authMiddleware = require('../middleware/auth.middleware');
+const { protect } = require('../middleware/auth.middleware');
 
 const router = express.Router();
 
-router.post(
-    '/initiate',
-    authMiddleware.protect,
-    paymentController.initiatePayment
-);
+router.use(protect);
 
-// PayU callbacks are public (POST)
-router.post('/verify', paymentController.verifyPayment);
+router.post('/initiate-payment', paymentController.initiatePayment);
+router.post('/verify-payment', paymentController.verifyPayment);
+router.get('/invoice/:orderId', paymentController.getInvoice);
 
 module.exports = router;

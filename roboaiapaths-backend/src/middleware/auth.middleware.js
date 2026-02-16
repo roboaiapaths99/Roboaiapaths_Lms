@@ -58,7 +58,20 @@ exports.protect = async (req, res, next) => {
             throw err;
         }
 
+        // 4) Check if session is valid (2-Device Limit)
+        // Skip for dev tokens
+        if (!token.startsWith('dev-token-')) {
+            const sessionValid = currentUser.active_sessions?.some(session => session.token === token);
+            if (!sessionValid) {
+                const err = new Error('Session expired. You have logged in from another device.');
+                err.statusCode = 401;
+                err.status = 'fail';
+                throw err;
+            }
+        }
+
         req.user = currentUser;
+        req.user.last_ip = req.ip; // Track last IP for anomaly detection
         next();
     } catch (err) {
         next(err);
@@ -75,4 +88,39 @@ exports.restrictTo = (...roles) => {
         }
         next();
     };
+};
+
+// Check if user is enrolled in the course containing the lesson
+exports.checkEnrollment = async (req, res, next) => {
+    try {
+        const { lessonId } = req.params;
+        const Enrollment = require('../models/enrollment.model');
+        const Lesson = require('../models/lesson.model');
+
+        const lesson = await Lesson.findById(lessonId);
+        if (!lesson) {
+            const err = new Error('Lesson not found');
+            err.statusCode = 404;
+            return next(err);
+        }
+
+        // Admins can bypass enrollment check
+        if (req.user.role === 'admin') return next();
+
+        const enrollment = await Enrollment.findOne({
+            user_id: req.user.id,
+            course_id: lesson.course_id,
+            is_active: true
+        });
+
+        if (!enrollment) {
+            const err = new Error('Enrollment required to access this content');
+            err.statusCode = 403;
+            return next(err);
+        }
+
+        next();
+    } catch (err) {
+        next(err);
+    }
 };

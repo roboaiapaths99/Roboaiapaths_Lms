@@ -1,5 +1,6 @@
 const express = require('express');
 const adminController = require('../controllers/adminController');
+const codeController = require('../controllers/codeController');
 const authMiddleware = require('../middleware/auth.middleware');
 
 const router = express.Router();
@@ -19,5 +20,11 @@ router.delete('/users/:id', adminController.deleteUser);
 
 // Enrollment Management
 router.get('/enrollments', adminController.getAllEnrollments);
+
+// Activation Codes
+router.get('/codes', adminController.getAllCodes);
+router.post('/codes/generate', codeController.generateCodes);
+router.patch('/codes/:id/deactivate', adminController.deactivateCode);
+router.patch('/codes/:id/transfer', adminController.transferCode);
 
 module.exports = router;

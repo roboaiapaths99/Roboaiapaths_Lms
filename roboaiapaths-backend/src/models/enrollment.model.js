@@ -16,6 +16,19 @@ const enrollmentSchema = new mongoose.Schema(
             type: mongoose.Schema.ObjectId,
             ref: 'Payment'
         },
+        enrollment_type: {
+            type: String,
+            enum: ['code_redemption', 'purchase'],
+            default: 'purchase'
+        },
+        activation_code_id: {
+            type: mongoose.Schema.ObjectId,
+            ref: 'ActivationCode'
+        },
+        amount_paid: {
+            type: Number,
+            default: 0
+        },
         enrolled_at: {
             type: Date,
             default: Date.now

@@ -112,3 +112,30 @@ exports.verifyPayment = catchAsync(async (req, res, next) => {
         return res.redirect(redirectUrl);
     }
 });
+
+exports.getInvoice = catchAsync(async (req, res, next) => {
+    const { orderId } = req.params;
+    const payment = await Payment.findOne({ order_id: orderId, user_id: req.user.id })
+        .populate('course_id', 'title price final_price');
+
+    if (!payment) return next(new AppError('Invoice not found', 404));
+
+    // For now, return JSON for the frontend to render as PDF/UI
+    res.status(200).json({
+        status: 'success',
+        data: {
+            invoiceNumber: `INV-${payment.order_id}`,
+            date: payment.created_at,
+            customer: {
+                name: req.user.name,
+                email: req.user.email,
+                phone: req.user.phone
+            },
+            item: {
+                name: payment.course_id.title,
+                amount: payment.amount
+            },
+            status: payment.payment_status
+        }
+    });
+});

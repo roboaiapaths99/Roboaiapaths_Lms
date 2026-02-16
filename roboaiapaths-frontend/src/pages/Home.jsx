@@ -30,30 +30,78 @@ const Home = () => {
     return (
         <div>
             {/* Hero Section */}
-            <section className="bg-dark text-white rounded-3xl p-10 md:p-20 mb-12 relative overflow-hidden">
-                <div className="relative z-10 max-w-2xl">
+            <section className="bg-dark text-white rounded-3xl p-8 md:p-20 mb-12 relative overflow-hidden shadow-2xl">
+                <div className="relative z-10 max-w-3xl">
+                    <div className="inline-block bg-primary/20 text-primary-light px-4 py-1 rounded-full text-sm font-bold mb-6 border border-primary/30">
+                        🚀 India's First Dual-Mode LMS
+                    </div>
                     <h1 className="text-4xl md:text-6xl font-extrabold mb-6 leading-tight">
-                        Master Robotics & AI <br />
-                        <span className="text-primary">The Future is Here</span>
+                        Powering the Next Gen of <br />
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-purple-400">Robotics & AI Experts</span>
                     </h1>
-                    <p className="text-gray-300 text-lg mb-8">
-                        Learn from industry experts and build real-world projects.
-                        Join thousands of students in the RoboAIPaths community.
+                    <p className="text-gray-300 text-lg mb-8 leading-relaxed max-w-xl">
+                        Whether you are an individual learner or a partner school,
+                        RoboAIPaths provides a world-class curriculum with hands-on kits.
                     </p>
-                    <div className="flex space-x-4">
+
+                    <div className="flex flex-col sm:flex-row gap-4">
                         <Link to="/courses">
-                            <Button size="lg">Explore Courses</Button>
+                            <Button size="lg" className="w-full sm:w-auto shadow-lg shadow-primary/25">
+                                Explore Courses
+                            </Button>
                         </Link>
                         <Link to="/login">
-                            <Button variant="outline" className="border-white text-white hover:bg-white hover:text-dark">
-                                Start Learning
+                            <Button variant="outline" className="w-full sm:w-auto border-white text-white hover:bg-white hover:text-dark">
+                                School / Partner Login
                             </Button>
+                        </Link>
+                    </div>
+
+                    <div className="mt-8 flex items-center gap-4 text-sm text-gray-400">
+                        <span>Have a Kit Code?</span>
+                        <Link to="/courses" className="text-white underline hover:text-primary transition-colors">
+                            Redeem it here →
                         </Link>
                     </div>
                 </div>
 
                 {/* Abstract shapes or image */}
-                <div className="absolute top-0 right-0 w-1/2 h-full opacity-20 bg-gradient-to-l from-primary to-transparent" />
+                <div className="absolute top-0 right-0 w-full md:w-1/2 h-full opacity-10 bg-[url('https://img.freepik.com/free-vector/gradient-technological-background-with-mobile-phone_23-2147922485.jpg')] bg-cover bg-center" />
+                <div className="absolute top-0 right-0 w-full h-full bg-gradient-to-r from-dark to-transparent" />
+            </section>
+
+            {/* How It Works Section */}
+            <section className="mb-20">
+                <div className="text-center mb-12">
+                    <h2 className="text-3xl font-bold text-gray-900">How You Learn</h2>
+                    <p className="text-gray-600 mt-2">Tailored paths for everyone</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    {/* Individual Path */}
+                    <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                        <div className="w-12 h-12 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center text-2xl mb-6">👨‍🎓</div>
+                        <h3 className="text-xl font-bold mb-3">Individual Learners</h3>
+                        <ul className="space-y-3 text-gray-600">
+                            <li className="flex gap-2">✅ Browse our marketplace of premium courses</li>
+                            <li className="flex gap-2">✅ Purchase securely via PayU / UPI</li>
+                            <li className="flex gap-2">✅ Get lifetime access to videos & PDFs</li>
+                        </ul>
+                        <Link to="/register" className="block mt-6 text-blue-600 font-bold hover:underline">Start Learning Today</Link>
+                    </div>
+
+                    {/* School Path */}
+                    <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+                        <div className="w-12 h-12 bg-purple-100 text-purple-600 rounded-lg flex items-center justify-center text-2xl mb-6">🏫</div>
+                        <h3 className="text-xl font-bold mb-3">Partner Schools</h3>
+                        <ul className="space-y-3 text-gray-600">
+                            <li className="flex gap-2">✅ Receive robo-kits with unique Activation Codes</li>
+                            <li className="flex gap-2">✅ Students redeem codes for 100% Free access</li>
+                            <li className="flex gap-2">✅ Monitor progress via School Dashboard</li>
+                        </ul>
+                        <Link to="/login" className="block mt-6 text-purple-600 font-bold hover:underline">Access School Portal</Link>
+                    </div>
+                </div>
             </section>
 
             {/* Featured Courses */}
@@ -91,7 +139,7 @@ const Home = () => {
                 </div>
             </section>
 
-            {/* Categories / Stats */}
+            {/* Stats */}
             <section className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
                 <div className="bg-blue-50 p-8 rounded-2xl text-center">
                     <h3 className="text-4xl font-bold text-primary mb-2">10k+</h3>

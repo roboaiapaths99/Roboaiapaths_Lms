@@ -20,20 +20,22 @@ exports.sendOTP = async (phone, otp) => {
             return true;
         }
 
-        // MetaReach API Integration (Placeholder)
-        /*
-        const response = await axios.post(process.env.METAREACH_API_URL + '/send', {
-          apiKey: process.env.METAREACH_API_KEY,
-          sender: process.env.METAREACH_SENDER_ID,
-          to: phone,
-          message: `Your RoboAIPaths verification code is ${otp}. Valid for 5 minutes.`
+        // SMSMetaReach API Integration
+        const response = await axios.post(`${process.env.METAREACH_API_URL}/send`, {
+            api_key: process.env.METAREACH_API_KEY,
+            sender_id: process.env.METAREACH_SENDER_ID || 'ROBOPTH',
+            mobile: phone,
+            message: `Your roboaipaths verification code is: ${otp}. Valid for 5 minutes. Do not share this code.`,
+            type: 'text'
         });
-        return response.data.success;
-        */
 
-        // For now, simulate success
-        console.log(`[OTP-PROD-MOCK] Sending OTP ${otp} to ${phone}`);
-        return true;
+        if (response.data && (response.data.status === 'success' || response.data.code === 200)) {
+            console.log(`[OTP-PROD] Sent OTP ${otp} to ${phone} via SMSMetaReach`);
+            return true;
+        }
+
+        console.error('SMSMetaReach response error:', response.data);
+        return false;
     } catch (error) {
         console.error('Error sending OTP:', error);
         return false;

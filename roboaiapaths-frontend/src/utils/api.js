@@ -35,22 +35,13 @@ api.interceptors.response.use(
         const originalRequest = error.config;
 
         // If 401 and not already retrying
-        if (error.response?.status === 401 && !originalRequest._retry) {
-            originalRequest._retry = true;
-
-            try {
-                // Call refresh endpoint - verify if backend has this endpoint working
-                // The backend authController has refreshToken logic? 
-                // Wait, I implemented: sendOTP, verifyOTP, logout, getMe. 
-                // I MISSED refreshToken in backend controller!
-                // I should fix that later. For now, let's just redirect to login if 401.
-
-                // localStorage.removeItem('token');
-                // window.location.href = '/login';
-
-                return Promise.reject(error);
-            } catch (err) {
-                return Promise.reject(err);
+        if (error.response?.status === 401) {
+            // Only auto-logout if it's not a dev-token (or if you want to be strict)
+            const token = localStorage.getItem('token');
+            if (token && !token.startsWith('dev-token-')) {
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+                // Optional: window.location.href = '/login'; 
             }
         }
         return Promise.reject(error);

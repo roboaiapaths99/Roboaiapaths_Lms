@@ -12,14 +12,35 @@ const signRefreshToken = (id) => {
     });
 };
 
-exports.createSendToken = (user, statusCode, res) => {
+exports.createSendToken = async (user, statusCode, req, res) => {
     const token = signToken(user._id);
     const refreshToken = signRefreshToken(user._id);
 
+    // 2-Device Login Limit Logic
+    const deviceInfo = req.headers['user-agent'] || 'Unknown Device';
+
+    // Initialize if undefined
+    if (!user.active_sessions) user.active_sessions = [];
+
+    // Add new session
+    user.active_sessions.push({
+        token,
+        device_info: deviceInfo,
+        created_at: Date.now()
+    });
+
+    // Enforce limit: Keep only last 2 sessions
+    if (user.active_sessions.length > 2) {
+        // Remove the oldest session (first element)
+        user.active_sessions.shift();
+    }
+
+    // Save user with new session info (skip validation for speed)
+    await user.save({ validateBeforeSave: false });
+
     const cookieOptions = {
         expires: new Date(
-            // Convert '7d' etc to milliseconds logic needed or use static
-            Date.now() + 7 * 24 * 60 * 60 * 1000 // 7 days
+            Date.now() + 24 * 60 * 60 * 1000 // 24 hours
         ),
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production'
@@ -27,14 +48,11 @@ exports.createSendToken = (user, statusCode, res) => {
 
     res.cookie('jwt', token, cookieOptions);
 
-    // Also send refresh token in cookie or just body? 
-    // Standard: Access token in memory/short-lived cookie, Refresh token in httpOnly cookie.
-    // For simplicity here, we'll put the refresh token in a separate httpOnly cookie
     const refreshCookieOptions = {
-        expires: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
+        expires: new Date(Date.now() + 24 * 60 * 60 * 1000), // Match session expiry
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
-        path: '/api/auth/refresh-token' // Limit scope
+        path: '/api/auth/refresh-token'
     };
 
     res.cookie('refresh_token', refreshToken, refreshCookieOptions);

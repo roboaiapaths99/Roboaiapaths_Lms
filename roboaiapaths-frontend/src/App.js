@@ -17,6 +17,8 @@ import Cart from './pages/Cart';
 import { CartProvider, useCart } from './context/CartContext';
 import { FaShoppingCart } from 'react-icons/fa';
 import Legal from './pages/Legal';
+import ActivationCodeManager from './pages/admin/ActivationCodeManager';
+import AdminDashboard from './pages/admin/AdminDashboard';
 
 // 404
 const NotFound = () => (
@@ -61,6 +63,9 @@ const Layout = ({ children }) => {
 
             {user ? (
               <>
+                {user.role === 'admin' && (
+                  <Link to="/admin" className="text-primary font-bold hover:underline">Admin</Link>
+                )}
                 <Link to="/dashboard" className="text-gray-600 hover:text-primary font-medium">My Learning</Link>
                 <div className="flex items-center gap-3">
                   <span className="text-sm text-gray-500">Hi, {user.name}</span>
@@ -122,6 +127,10 @@ function App() {
               <Route path="/checkout" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
               <Route path="/checkout/:slug" element={<ProtectedRoute><Checkout /></ProtectedRoute>} />
               <Route path="/payment/success" element={<ProtectedRoute><PaymentSuccess /></ProtectedRoute>} />
+
+              {/* Admin Routes */}
+              <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+              <Route path="/admin/codes" element={<ProtectedRoute><ActivationCodeManager /></ProtectedRoute>} />
 
               <Route path="*" element={<NotFound />} />
             </Routes>
